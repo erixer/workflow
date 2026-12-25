@@ -1,0 +1,158 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { sample, me, blank } from "../src/lib/demo";
+import {
+  action,
+  apply,
+  uuid,
+  visible,
+  today,
+  late,
+  type Action,
+} from "../src/lib/domain";
+function fixture() {
+  const s = sample(),
+    p = s.projects[0],
+    t = p.tasks[0],
+    member = Object.values(s.members)[1];
+  const cmd = (op: Action) => ({
+    workspace: s.id,
+    project: p.id,
+    request: uuid(),
+    version: 0,
+    op,
+  });
+  const move = cmd({
+    type: "move",
+    column: p.columns[3].id,
+    task: t.id,
+    before: null,
+  });
+  return { s, p, t, cmd, move, member };
+}
+test("move atomic and idempotent", () => {
+  const { s, p, t, move } = fixture();
+  const next = apply(s, move, me);
+  assert.equal(next.projects[0].tasks.at(-1)?.column, p.columns[3].id);
+  assert.equal(t.column, p.columns[0].id);
+  assert.deepEqual(apply(next, move, me), next);
+  assert.throws(() => apply(next, { ...move, request: uuid() }, me), /Konflik/);
+});
+test("anchor must belong to destination", () => {
+  const { s, p, t, cmd } = fixture();
+  assert.throws(() =>
+    apply(
+      s,
+      cmd({
+        type: "move",
+        column: p.columns[1].id,
+        task: t.id,
+        before: p.tasks[1].id,
+      }),
+      me,
+    ),
+  );
+});
+test("nonmember cannot read or move", () => {
+  const { s, move } = fixture();
+  const stranger = { id: uuid(), name: "X" };
+  assert.throws(() => visible(s, stranger.id));
+  assert.throws(() => apply(s, move, stranger));
+});
+test("workspace membership does not reveal another project", () => {
+  const { s, member, cmd } = fixture();
+  assert.equal(visible(s, member.id).projects.length, 1);
+  assert.throws(() =>
+    apply(s, cmd({ type: "column", name: "Secret" }), member),
+  );
+  assert.throws(() =>
+    apply(
+      s,
+      { ...cmd({ type: "message", text: "Hello" }), project: s.projects[1].id },
+      member,
+    ),
+  );
+});
+test("guest sees only shared card without comments or files", () => {
+  const { s, t, cmd, move } = fixture();
+  const id = uuid();
+  s.members[id] = { id, role: "guest", name: "G" };
+  const next = apply(s, cmd({ type: "share", user: id, task: t.id }), me);
+  const view = visible(next, id);
+  assert.equal(view.projects[0].tasks.length, 1);
+  assert.equal(view.projects[0].tasks[0].comments.length, 0);
+  assert.equal(view.projects[0].messages.length, 0);
+  assert.throws(() => apply(next, { ...move, version: 1 }, s.members[id]));
+});
+test("invite is single use, bound to recipient and expiry", () => {
+  const { s, cmd } = fixture();
+  const email = "test@example.org",
+    context = { email, hash: "test" },
+    u = { id: uuid(), name: "test" };
+  const invited = apply(
+    s,
+    cmd({ type: "invite", email, guest: false }),
+    me,
+    context,
+    new Date(0),
+  );
+  const join = cmd({ type: "join", code: uuid() });
+  assert.throws(() =>
+    apply(
+      invited,
+      join,
+      u,
+      { ...context, email: "other@example.org" },
+      new Date(1),
+    ),
+  );
+  assert.throws(() => apply(invited, join, u, context, new Date(86400001)));
+  const joined = apply(invited, join, u, context, new Date(2));
+  assert.throws(() =>
+    apply(joined, { ...join, request: uuid() }, u, context, new Date(3)),
+  );
+  assert.equal(visible(joined, u.id).projects.length, 0);
+});
+test("conversion and assignment exactly once on retry", () => {
+  const { s, p, cmd, member } = fixture();
+  const create = cmd({
+    type: "save",
+    column: p.columns[0].id,
+    fields: { ...blank, title: "A", assignees: [member.id] },
+    source: p.messages[0].id,
+  });
+  const next = apply(s, create, me);
+  assert.equal(visible(next, member.id).alerts.length, 1);
+  assert.throws(() =>
+    apply(next, { ...create, request: uuid(), version: 1 }, me),
+  );
+  assert.deepEqual(apply(next, create, me), next);
+});
+test("whitespace title invalid", () => {
+  const { p } = fixture();
+  assert.equal(
+    action.safeParse({
+      type: "save",
+      fields: { ...blank, title: " " },
+      column: p.columns[0].id,
+    }).success,
+    false,
+  );
+});
+test("local date boundary and overdue", () => {
+  const { p, t } = fixture();
+  const date = today(new Date("2026-12-20T17:00:00Z"));
+  assert.equal(date, "2026-12-21");
+  assert.equal(late(p, { ...t, due: date }, date), false);
+  assert.equal(late(p, { ...t, due: "2026-12-20" }, date), true);
+  assert.equal(
+    late(p, { ...t, column: p.columns[3].id, due: "2026-12-20" }, date),
+    false,
+  );
+});
+test("last manager cannot lose access", () => {
+  const { s, cmd } = fixture();
+  assert.throws(() =>
+    apply(s, cmd({ type: "access", user: me.id, role: "none" }), me),
+  );
+});

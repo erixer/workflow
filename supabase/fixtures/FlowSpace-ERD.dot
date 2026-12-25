@@ -1,0 +1,28 @@
+digraph fs {
+graph [rankdir=LR,bgcolor="#f6f8fc",pad=0.48,nodesep=0.29,ranksep=0.72,labelloc=t,label="FlowSpace    /    Database & JSONB                         v1.0\n ",fontname="DejaVu Sans Bold",fontsize=21,fontcolor="#1e224e",dpi=110];
+node [shape=box,style="rounded,filled",fontname="DejaVu Sans",fontsize=12,fillcolor="white",color="#c4cced",fontcolor="#27244b",margin="0.2,0.13"];
+edge [fontname="DejaVu Sans",fontsize=10,color="#7778ab",fontcolor="#555780",arrowsize=0.7];
+subgraph cluster_sql {
+ label="PostgreSQL  /  Supabase"; color="#b6bce6";fontsize=14;style=rounded;
+ auth [label="auth.users\nid  ·  email",fillcolor="#e0ecff"];
+ spaces [label="fs_spaces\nid PK  ·  version  ·  data",fillcolor="#5144c8",fontcolor="white"];
+ signals [label="fs_signals\nid FK  ·  reader  ·  version\nPK (id, reader)",fillcolor="#e0ecff"];
+ auth -> signals [label=" reader",style=dashed];
+ spaces -> signals [label=" 1 : N  trigger"];
+}
+subgraph cluster_json {
+ label="fs_spaces.data   /   JSONB"; color="#b6bce6";fontsize=14;style=rounded;
+ root [label="Workspace\nowner, version",fillcolor="#dedaff"];
+ members [label="members\nuser ID → role"];
+ misc [label="invites  ·  alerts\nrequests"];
+ proj [label="projects[]\nroles  ·  shares",fillcolor="#dedaff"];
+ cols [label="columns[]\nid  ·  name  ·  done"];
+ chat [label="messages[]\nauthor  ·  text  ·  time"];
+ tasks [label="tasks[]\ncolumn  ·  assignees\npriority  ·  due",fillcolor="#dedaff"];
+ parts [label="checks  ·  comments\nhistory  ·  files"];
+ root -> members; root -> misc; root -> proj; proj -> cols; proj -> chat; proj -> tasks;
+ cols -> tasks [label=" column",style=dashed]; chat -> tasks [label=" source",style=dashed]; tasks -> parts;
+}
+bucket [label="storage.objects\nflowspace (private)",fillcolor="#c9f4e7"];
+spaces -> root [label=" data"];auth -> members [style=dashed,label=" UUID"];parts -> bucket [style=dashed,label=" path"];
+}

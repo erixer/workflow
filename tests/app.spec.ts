@@ -1,0 +1,84 @@
+import { test, expect } from "@playwright/test";
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Website Redesign" }),
+  ).toBeVisible();
+});
+test("create, edit checklist, comment, reload, delete", async ({ page }) => {
+  await page.getByText("Tugas baru", { exact: true }).click();
+  await page.getByLabel("Judul").fill("Uji FlowSpace");
+  await page.getByPlaceholder("Tambah checklist").fill("Uji pertama");
+  await page.getByPlaceholder("Tambah checklist").press("Enter");
+  await page.getByText("Simpan tugas").click();
+  await page.getByText("Uji FlowSpace", { exact: true }).click();
+  await page.getByPlaceholder("Tulis komentar").fill("Siap");
+  await page.getByText("Kirim", { exact: true }).click();
+  await expect(page.getByText("Siap", { exact: false })).toBeVisible();
+  await page.getByLabel("Uji pertama").check();
+  await page
+    .getByRole("combobox", { name: "Status" })
+    .selectOption({ label: "Review" });
+  await page.getByText("Simpan tugas").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.reload();
+  await page.getByText("Uji FlowSpace", { exact: true }).click();
+  await expect(page.getByLabel("Uji pertama")).toBeChecked();
+  page.on("dialog", (d) => d.accept());
+  await page.getByText("Hapus", { exact: true }).click();
+  await expect(page.getByText("Uji FlowSpace", { exact: true })).toHaveCount(0);
+});
+test("drag between columns, sync second tab", async ({ page, context }) => {
+  const second = await context.newPage();
+  await second.goto("/");
+  await expect(second.locator(".card")).toHaveCount(11);
+  const title = "Riset kompetitor & inspirasi";
+  await page
+    .getByText(title)
+    .dragTo(page.getByText("Wireframe halaman pricing"), { steps: 20 });
+  for (const tab of [page, second])
+    await expect(tab.locator(".lane").nth(2)).toContainText(title);
+});
+test("chat to task, list, calendar and dashboard", async ({ page }) => {
+  await page.locator(".tabs").getByText("Chat").click();
+  await page.getByPlaceholder("Tulis pesan proyek…").fill("Periksa navigasi");
+  await page.getByText("Kirim", { exact: true }).click();
+  await page.getByText("Buat tugas", { exact: true }).last().click();
+  await page.getByText("Simpan tugas").click();
+  await page.locator(".tabs").getByText("Daftar").click();
+  await expect(page.getByText("Periksa navigasi")).toBeVisible();
+  await page.locator(".tabs").getByText("Kalender").click();
+  await expect(page.locator(".calendar>div")).toHaveCount(42);
+  await page.locator(".tabs").getByText("Dashboard").click();
+  await expect(page.locator(".stats h2").first()).toHaveText("12");
+});
+test("mobile menu, theme, project and filter", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByLabel("Tema").click();
+  await expect(page.locator(".shell")).toHaveClass(/dark/);
+  await page.getByPlaceholder("Cari tugas…").fill("kompetitor");
+  await expect(page.locator(".card")).toHaveCount(1);
+  await page.getByLabel("Navigasi", { exact: true }).click();
+  await page.getByTitle("Proyek baru").click();
+  await page.getByPlaceholder("Nama").fill("QA");
+  await page.getByText("Simpan", { exact: true }).click();
+  await expect(page.locator("h1")).toHaveText("QA");
+  await expect(page.locator(".card")).toHaveCount(0);
+});
+test("column controls, attachment and inbox read state", async ({ page }) => {
+  await page.locator(".lanehead").first().getByTitle("Geser kanan").click();
+  await expect(page.locator(".lanehead").first()).toContainText("In Progress");
+  await page.getByText("Eksplorasi visual homepage").click();
+  await page
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "sample.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("%PDF-1.7"),
+    });
+  await expect(page.getByText("sample.pdf")).toBeVisible();
+  await page.getByRole("button", { name: "Tutup", exact: true }).click();
+  await page.getByLabel("Notifikasi").click();
+  await page.getByText("Tandai semua dibaca").click();
+  await expect(page.locator(".badge")).toHaveCount(0);
+});
