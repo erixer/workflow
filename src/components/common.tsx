@@ -75,35 +75,55 @@ export function Modal({
   children,
   close,
   drawer = false,
+  size = "default",
 }: {
   title: string;
   children: React.ReactNode;
   close: () => void;
   drawer?: boolean;
+  size?: "default" | "trello";
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    const el = ref.current!;
-    el.showModal();
-    return () => el.close();
+    const el = ref.current;
+    const prev =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    if (!el) return;
+    if (!el.open) el.showModal();
+    return () => {
+      if (el.open) el.close();
+      prev?.focus();
+    };
   }, []);
+  const cls = [
+    drawer ? "drawer" : "",
+    size === "trello" ? "trello-modal" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
   return (
     <dialog
       ref={ref}
       aria-label={title}
-      className={drawer ? "drawer" : ""}
-      onCancel={close}
+      className={cls || undefined}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
       onClick={(e) => {
         if (e.target === e.currentTarget) close();
       }}
     >
       <motion.section
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
+        initial={{ opacity: 0, y: 10, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.18, ease: "easeOut" }}
       >
-        <div className="row between">
+        <div className="row between modal-head">
           <h2>{title}</h2>
-          <button aria-label="Tutup" onClick={close}>
+          <button type="button" aria-label="Tutup" onClick={close}>
             <X />
           </button>
         </div>

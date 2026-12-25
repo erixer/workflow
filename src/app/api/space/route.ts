@@ -83,9 +83,11 @@ async function handle(req: Request) {
       .flatMap((t) => t.files)
       .find((f) => f.id === body.download);
     if (!file) return response({ error: "File tidak tersedia" }, 403);
-    const { data } = await bucket.createSignedUrl(file.path, 60, {
-      download: file.name,
-    });
+    const { data } = await bucket.createSignedUrl(
+      file.path,
+      60,
+      body.inline ? undefined : { download: file.name },
+    );
     if (!data) return response({ error: "File tidak tersedia" }, 404);
     return response({ url: data.signedUrl });
   }

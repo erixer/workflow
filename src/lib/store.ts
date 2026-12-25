@@ -74,12 +74,20 @@ export async function execute(
   localStorage.setItem(localKey, JSON.stringify(spaces));
   return { id: cmd.workspace };
 }
+export async function resolveAttachmentUrl(
+  workspace: string,
+  f: { id: string; path: string; name: string },
+  inline = true,
+): Promise<string> {
+  if (!supabase) return f.path;
+  return (await api({ workspace, download: f.id, inline })).url;
+}
 export async function download(
   workspace: string,
   f: { id: string; path: string; name: string },
 ) {
   const a = document.createElement("a");
-  a.href = supabase ? (await api({ workspace, download: f.id })).url : f.path;
+  a.href = await resolveAttachmentUrl(workspace, f, false);
   a.download = f.name;
   a.click();
 }

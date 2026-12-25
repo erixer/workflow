@@ -638,7 +638,7 @@ export function Workspace({ user }: { user: string }) {
       {dialog}
       {draft && p && (
         <Editor
-          key={p.id}
+          key={draft.id || draft.column}
           ctx={ctx}
           draft={draft}
           close={() => edit(undefined)}

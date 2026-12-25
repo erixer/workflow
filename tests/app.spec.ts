@@ -94,6 +94,7 @@ test("column controls, attachment and inbox read state", async ({ page }) => {
   await page.locator(".lanehead").first().getByTitle("Geser kanan").click();
   await expect(page.locator(".lanehead").first()).toContainText("In Progress");
   await page.getByText("Eksplorasi visual homepage").click();
+  await expect(page.locator("dialog.trello-modal")).toBeVisible();
   await page
     .locator("input[type=file]")
     .setInputFiles({
@@ -102,6 +103,23 @@ test("column controls, attachment and inbox read state", async ({ page }) => {
       buffer: Buffer.from("%PDF-1.7"),
     });
   await expect(page.getByText("sample.pdf")).toBeVisible();
+  const tinyPng = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  await page
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "mockup.png",
+      mimeType: "image/png",
+      buffer: tinyPng,
+    });
+  await expect(page.getByText("mockup.png")).toBeVisible();
+  await page.getByRole("button", { name: "Pratinjau mockup.png" }).click();
+  await expect(
+    page.getByRole("region", { name: "Pratinjau lampiran mockup.png" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Tutup pratinjau" }).click();
   await page.getByRole("button", { name: "Tutup", exact: true }).click();
   await page.getByLabel("Notifikasi").click();
   await page.getByText("Tandai semua dibaca").click();
