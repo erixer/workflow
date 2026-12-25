@@ -408,9 +408,25 @@ header b {
   background: var(--soft);
   padding: 0 11px 12px;
   border: 1px solid transparent;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    opacity 0.18s ease;
 }
 .lane.over {
   border-color: var(--acc);
+  background: color-mix(in srgb, var(--soft) 84%, var(--tint));
+}
+.lane.col-ghost {
+  opacity: 0.45;
+  border: 1.5px dashed var(--acc);
+}
+.lane-preview {
+  cursor: grabbing;
+  transform: rotate(2deg) scale(1.02);
+  box-shadow: 0 20px 38px -10px rgba(24, 25, 50, 0.24);
+  border-color: var(--acc);
+  width: 290px;
 }
 .lanehead {
   padding: 14px 4px;
@@ -471,22 +487,38 @@ header b {
   padding: 14px;
   cursor: grab;
   box-shadow: 0 2px 3px #18193206;
-  transition: box-shadow 0.16s;
+  transition:
+    box-shadow 0.16s ease,
+    border-color 0.16s ease,
+    transform 0.16s ease;
   user-select: none;
 }
 .card:hover {
   box-shadow: 0 4px 12px #20174e0d;
   border-color: #aaa2e9;
 }
+.card.dragging {
+  cursor: grabbing;
+  transform: rotate(3deg) scale(1.03);
+  box-shadow:
+    0 18px 34px -8px rgba(24, 25, 50, 0.22),
+    0 6px 14px rgba(101, 81, 233, 0.14);
+  border-color: var(--acc);
+}
 .slot {
   margin-bottom: 11px;
 }
 .slot.over {
-  box-shadow: 0 -3px var(--acc);
-  border-radius: 4px;
+  border-radius: 12px;
 }
-.ghost {
-  opacity: 0.26;
+.card.ghost {
+  opacity: 1;
+  background: var(--tint);
+  border: 1.5px dashed var(--acc);
+  box-shadow: none;
+}
+.card.ghost > * {
+  opacity: 0.14;
 }
 .card h3 {
   margin: 12px 0 16px;

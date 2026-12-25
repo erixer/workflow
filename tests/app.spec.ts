@@ -39,6 +39,31 @@ test("drag between columns, sync second tab", async ({ page, context }) => {
   for (const tab of [page, second])
     await expect(tab.locator(".lane").nth(2)).toContainText(title);
 });
+test("trello drag preview tilts overlay and shifts placeholder before drop", async ({
+  page,
+}) => {
+  const source = page.getByLabel("Riset kompetitor & inspirasi");
+  const target = page.getByLabel("Wireframe halaman pricing");
+  const sBox = await source.boundingBox();
+  const tBox = await target.boundingBox();
+  if (!sBox || !tBox) throw Error("Card bounds unavailable");
+
+  await page.mouse.move(sBox.x + sBox.width / 2, sBox.y + sBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(tBox.x + tBox.width / 2, tBox.y + tBox.height / 2, {
+    steps: 15,
+  });
+
+  await expect(page.locator(".card.dragging")).toBeVisible();
+  await expect(page.locator(".lane").nth(2).locator(".card.ghost")).toBeVisible();
+
+  await page.mouse.up();
+  await expect(page.locator(".card.dragging")).toHaveCount(0);
+  await expect(page.locator(".lane").nth(2)).toContainText(
+    "Riset kompetitor & inspirasi",
+  );
+  await expect(page.locator(".card")).toHaveCount(11);
+});
 test("chat to task, list, calendar and dashboard", async ({ page }) => {
   await page.locator(".tabs").getByText("Chat").click();
   await page.getByPlaceholder("Tulis pesan proyek…").fill("Periksa navigasi");

@@ -7,9 +7,13 @@ import {
   useDraggable,
   useDroppable,
   DragOverlay,
+  defaultDropAnimationSideEffects,
   type DragEndEvent,
+  type DragOverEvent,
+  type DropAnimation,
   pointerWithin,
 } from "@dnd-kit/core";
+import { MotionConfig, motion } from "motion/react";
 import { useState } from "react";
 import {
   Plus,
@@ -24,35 +28,71 @@ import {
   Check,
 } from "lucide-react";
 import { today, late, type Task } from "@/lib/domain";
+import {
+  previewColumnOrder,
+  previewTaskMove,
+  resolveCardDropTarget,
+  resolveColumnDropTarget,
+  type CardTarget,
+  type ColumnTarget,
+} from "@/lib/board-preview";
 import { Avatars, dateLabel, type Shared } from "./common";
+
 type Props = Shared & { tasks: Task[]; add: (id: string) => void };
+
+const trelloSpring = {
+  type: "spring" as const,
+  stiffness: 520,
+  damping: 38,
+  mass: 0.7,
+};
+
+const dropAnimation: DropAnimation = {
+  duration: 210,
+  easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+  sideEffects: defaultDropAnimationSideEffects({
+    styles: { active: { opacity: "0.35" } },
+  }),
+};
+
 function Drop({
   id,
   children,
   box = false,
+  ghost = false,
 }: {
   id: string;
   children: React.ReactNode;
   box?: boolean;
+  ghost?: boolean;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id });
   return (
-    <div
+    <motion.div
       ref={setNodeRef}
-      className={(box ? "lane" : "slot") + (isOver ? " over" : "")}
+      layout="position"
+      transition={trelloSpring}
+      className={
+        (box ? "lane" : "slot") +
+        (isOver ? " over" : "") +
+        (ghost ? " col-ghost" : "")
+      }
     >
       {children}
-    </div>
+    </motion.div>
   );
 }
+
 function Card({
   t,
   ctx,
   preview = false,
+  isGhost = false,
 }: {
   t: Task;
   ctx: Props;
   preview?: boolean;
+  isGhost?: boolean;
 }) {
   const { s, p, user, open } = ctx;
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
@@ -62,12 +102,16 @@ function Card({
   return (
     <article
       ref={setNodeRef}
-      className={"card " + (isDragging ? "ghost" : "")}
+      className={
+        "card" +
+        (preview ? " dragging" : "") +
+        (!preview && (isDragging || isGhost) ? " ghost" : "")
+      }
       {...attributes}
       {...listeners}
-      onClick={() => open(t)}
+      onClick={() => !preview && open(t)}
       onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") open(t);
+        if (!preview && (e.key === "Enter" || e.key === " ")) open(t);
       }}
       aria-label={t.title}
     >
@@ -131,124 +175,182 @@ function Card({
     </article>
   );
 }
+
 export function Board(ctx: Props) {
   const { p, user, tasks, send, add } = ctx;
   const [drag, setDrag] = useState("");
+  const [cardTarget, setCardTarget] = useState<CardTarget | null>(null);
+  const [colTarget, setColTarget] = useState<ColumnTarget | null>(null);
+
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, {
       activationConstraint: { delay: 220, tolerance: 6 },
     }),
   );
-  const active = p.tasks.find((t) => t.id === drag);
+
+  const isDraggingColumn = !!drag && p.columns.some((c) => c.id === drag);
+  const activeTask = p.tasks.find((t) => t.id === drag);
+  const activeColumn = isDraggingColumn
+    ? p.columns.find((c) => c.id === drag)
+    : undefined;
+
+  const displayColumns = isDraggingColumn
+    ? previewColumnOrder(p.columns, drag, colTarget)
+    : p.columns;
+  const displayTasks =
+    drag && !isDraggingColumn
+      ? previewTaskMove(tasks, drag, cardTarget)
+      : tasks;
+
+  const resetDrag = () => {
+    setDrag("");
+    setCardTarget(null);
+    setColTarget(null);
+  };
+
   const reorder = (i: number, delta: number) =>
     send({
       type: "order",
       column: p.columns[i].id,
       before: p.columns[i + (delta === 1 ? 2 : -1)]?.id || null,
     });
-  function end({ active, over }: DragEndEvent) {
-    setDrag("");
-    if (!over || over.id === active.id) return;
+
+  function over({ active, over }: DragOverEvent) {
+    if (!over) return;
     const key = String(active.id),
       target = String(over.id);
     if (p.columns.some((c) => c.id === key)) {
-      const column = p.tasks.find((t) => t.id === target)?.column || target;
-      const a = p.columns.findIndex((c) => c.id === key),
-        b = p.columns.findIndex((c) => c.id === column);
-      if (a !== b && b >= 0)
+      const next = resolveColumnDropTarget(p.columns, p.tasks, key, target);
+      if (next) setColTarget(next);
+    } else {
+      const next = resolveCardDropTarget(p.columns, p.tasks, key, target);
+      if (next) setCardTarget(next);
+    }
+  }
+
+  function end({ active, over }: DragEndEvent) {
+    const savedCard = cardTarget;
+    const savedCol = colTarget;
+    resetDrag();
+    if (!over) return;
+    const key = String(active.id),
+      target = String(over.id);
+    if (p.columns.some((c) => c.id === key)) {
+      const resolved =
+        resolveColumnDropTarget(p.columns, p.tasks, key, target) || savedCol;
+      if (resolved)
         void send({
           type: "order",
           column: key,
-          before: p.columns[b + (a < b ? 1 : 0)]?.id || null,
+          before: resolved.before,
         });
     } else {
-      const before = p.tasks.find((t) => t.id === target);
-      void send({
-        type: "move",
-        task: key,
-        column: before?.column || target,
-        before: before?.id || null,
-      });
+      const resolved =
+        resolveCardDropTarget(p.columns, p.tasks, key, target) || savedCard;
+      if (resolved)
+        void send({
+          type: "move",
+          task: key,
+          column: resolved.column,
+          before: resolved.before,
+        });
     }
   }
+
   return (
-    <DndContext
-      id="board"
-      sensors={sensors}
-      collisionDetection={(args) =>
-        pointerWithin(args).sort(
-          (a, b) =>
-            Number(p.tasks.some((t) => t.id === b.id)) -
-            Number(p.tasks.some((t) => t.id === a.id)),
-        )
-      }
-      onDragStart={(e) => setDrag(String(e.active.id))}
-      onDragEnd={end}
-      onDragCancel={() => setDrag("")}
-    >
-      <div className="board">
-        {p.columns.map((c, i) => {
-          const list = tasks.filter((t) => t.column === c.id);
-          return (
-            <Drop key={c.id} id={c.id} box>
-              <div className={"row lanehead c" + (c.done ? 3 : i % 3)}>
-                <i>{c.done && <Check size={11} />}</i>
-                <b>{c.name}</b>
-                <small>{list.length}</small>
-                {p.roles[user] === "manager" && (
-                  <>
+    <MotionConfig reducedMotion="user">
+      <DndContext
+        id="board"
+        sensors={sensors}
+        collisionDetection={(args) =>
+          pointerWithin(args).sort(
+            (a, b) =>
+              Number(p.tasks.some((t) => t.id === b.id)) -
+              Number(p.tasks.some((t) => t.id === a.id)),
+          )
+        }
+        onDragStart={(e) => {
+          setDrag(String(e.active.id));
+          setCardTarget(null);
+          setColTarget(null);
+        }}
+        onDragOver={over}
+        onDragEnd={end}
+        onDragCancel={resetDrag}
+      >
+        <div className="board">
+          {displayColumns.map((c, i) => {
+            const list = displayTasks.filter((t) => t.column === c.id);
+            return (
+              <Drop key={c.id} id={c.id} box ghost={drag === c.id}>
+                <div className={"row lanehead c" + (c.done ? 3 : i % 3)}>
+                  <i>{c.done && <Check size={11} />}</i>
+                  <b>{c.name}</b>
+                  <small>{list.length}</small>
+                  {p.roles[user] === "manager" && (
+                    <>
+                      <button
+                        disabled={!i}
+                        title="Geser kiri"
+                        onClick={() => reorder(i, -1)}
+                      >
+                        <ChevronLeft />
+                      </button>
+                      <Handle id={c.id} />
+                      <button
+                        disabled={i === p.columns.length - 1}
+                        title="Geser kanan"
+                        onClick={() => reorder(i, 1)}
+                      >
+                        <ChevronRight />
+                      </button>
+                    </>
+                  )}
+                  {p.roles[user] && (
                     <button
-                      disabled={!i}
-                      title="Geser kiri"
-                      onClick={() => reorder(i, -1)}
+                      title={"Tambah di " + c.name}
+                      onClick={() => add(c.id)}
                     >
-                      <ChevronLeft />
+                      <Plus />
                     </button>
-                    <Handle id={c.id} />
-                    <button
-                      disabled={i === p.columns.length - 1}
-                      title="Geser kanan"
-                      onClick={() => reorder(i, 1)}
-                    >
-                      <ChevronRight />
-                    </button>
-                  </>
-                )}
+                  )}
+                </div>
+                {list.map((t) => (
+                  <Drop id={t.id} key={t.id}>
+                    <Card t={t} ctx={ctx} isGhost={drag === t.id} />
+                  </Drop>
+                ))}
                 {p.roles[user] && (
-                  <button
-                    title={"Tambah di " + c.name}
-                    onClick={() => add(c.id)}
-                  >
+                  <button className="add" onClick={() => add(c.id)}>
                     <Plus />
+                    Tambah tugas
                   </button>
                 )}
+              </Drop>
+            );
+          })}
+        </div>
+        <DragOverlay dropAnimation={dropAnimation}>
+          {activeTask ? (
+            <Card ctx={ctx} t={activeTask} preview />
+          ) : activeColumn ? (
+            <div className="lane lane-preview">
+              <div className="row lanehead">
+                <i />
+                <b>{activeColumn.name}</b>
+                <small>
+                  {tasks.filter((t) => t.column === activeColumn.id).length}
+                </small>
               </div>
-              {list.map((t) => (
-                <Drop id={t.id} key={t.id}>
-                  <Card t={t} ctx={ctx} />
-                </Drop>
-              ))}
-              {p.roles[user] && (
-                <button className="add" onClick={() => add(c.id)}>
-                  <Plus />
-                  Tambah tugas
-                </button>
-              )}
-            </Drop>
-          );
-        })}
-      </div>
-      <DragOverlay dropAnimation={null}>
-        {active ? (
-          <Card ctx={ctx} t={active} preview />
-        ) : drag ? (
-          <b className="card">{p.columns.find((c) => c.id === drag)?.name}</b>
-        ) : null}
-      </DragOverlay>
-    </DndContext>
+            </div>
+          ) : null}
+        </DragOverlay>
+      </DndContext>
+    </MotionConfig>
   );
 }
+
 function Handle({ id }: { id: string }) {
   const { setNodeRef, listeners } = useDraggable({ id });
   return (
