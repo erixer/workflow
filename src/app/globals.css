@@ -1013,6 +1013,42 @@ dialog.trello-modal section {
   display: grid;
   gap: 8px;
 }
+.member-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.member-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px 3px 4px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink);
+  max-width: 100%;
+}
+.member-chip .avatar {
+  width: 20px;
+  height: 20px;
+  font-size: 8.5px;
+}
+.member-chip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.member-chip button {
+  padding: 2px;
+  border-radius: 999px;
+}
+.member-chip button svg {
+  width: 12px;
+  height: 12px;
+}
 .side-actions {
   padding-top: 10px;
   border-top: 1px solid var(--line);

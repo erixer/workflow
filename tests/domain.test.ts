@@ -156,3 +156,66 @@ test("last manager cannot lose access", () => {
     apply(s, cmd({ type: "access", user: me.id, role: "none" }), me),
   );
 });
+test("supporters require project membership, deduplicate, hide from guest, and clean up on revoke", () => {
+  const { s, p, t, cmd } = fixture();
+  const supporter = Object.values(s.members).find(
+    (m) => m.id !== me.id && !t.assignees.includes(m.id),
+  )!;
+  const strangerId = uuid();
+  assert.throws(() =>
+    apply(
+      s,
+      cmd({
+        type: "save",
+        task: t.id,
+        column: t.column,
+        fields: { ...t, supporters: [strangerId] },
+      }),
+      me,
+    ),
+  );
+
+  const saved = apply(
+    s,
+    cmd({
+      type: "save",
+      task: t.id,
+      column: t.column,
+      fields: {
+        ...t,
+        assignees: [me.id],
+        supporters: [supporter.id, supporter.id],
+      },
+    }),
+    me,
+  );
+  const updatedTask = saved.projects[0].tasks.find((x) => x.id === t.id)!;
+  assert.deepEqual(updatedTask.supporters, [supporter.id]);
+  assert.equal(
+    saved.alerts.filter((a) => a.user === supporter.id && a.task === t.id)
+      .length,
+    1,
+  );
+
+  const guestId = uuid();
+  saved.members[guestId] = { id: guestId, name: "Tamu", role: "guest" };
+  saved.projects[0].shares[guestId] = [t.id];
+  const guestView = visible(saved, guestId);
+  assert.deepEqual(guestView.projects[0].tasks[0].supporters, []);
+
+  const revoked = apply(
+    saved,
+    {
+      workspace: saved.id,
+      project: p.id,
+      request: uuid(),
+      version: saved.version,
+      op: { type: "access", user: supporter.id, role: "none" },
+    },
+    me,
+  );
+  assert.deepEqual(
+    revoked.projects[0].tasks.find((x) => x.id === t.id)?.supporters,
+    [],
+  );
+});

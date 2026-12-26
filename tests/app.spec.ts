@@ -125,3 +125,39 @@ test("column controls, attachment and inbox read state", async ({ page }) => {
   await page.getByText("Tandai semua dibaca").click();
   await expect(page.locator(".badge")).toHaveCount(0);
 });
+test("select penanggung jawab and support via dropdown in trello modal", async ({
+  page,
+}) => {
+  await page.getByText("Tugas baru", { exact: true }).click();
+  await expect(page.locator("dialog.trello-modal")).toBeVisible();
+  await page.getByLabel("Judul").fill("Koordinasi rilis");
+  await page
+    .getByRole("combobox", { name: "Penanggung jawab" })
+    .selectOption({ label: "Nadia Putri" });
+  await page
+    .getByRole("combobox", { name: "Support" })
+    .selectOption({ label: "Raka Aditya" });
+  await expect(
+    page.getByRole("button", { name: "Hapus penanggung jawab Nadia Putri" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Hapus support Raka Aditya" }),
+  ).toBeVisible();
+  await page.getByText("Simpan tugas").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await page.reload();
+  await page.getByText("Koordinasi rilis", { exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Hapus penanggung jawab Nadia Putri" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Hapus support Raka Aditya" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Hapus support Raka Aditya" }).click();
+  await page.getByText("Simpan tugas").click();
+  await page.getByText("Koordinasi rilis", { exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Hapus support Raka Aditya" }),
+  ).toHaveCount(0);
+});

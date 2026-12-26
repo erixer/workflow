@@ -17,6 +17,7 @@ import {
   type Attachment,
   type Task,
   type Message,
+  type Space,
   priorities,
   type Fields,
 } from "@/lib/domain";
@@ -30,6 +31,71 @@ import { download, resolveAttachmentUrl } from "@/lib/store";
 import { Avatars, Modal, type Shared } from "./common";
 
 export type Draft = { id?: string; column: string; source?: Message };
+
+function MemberPicker({
+  label,
+  placeholder,
+  removePrefix,
+  selected,
+  memberIds,
+  space,
+  onChange,
+}: {
+  label: string;
+  placeholder: string;
+  removePrefix: string;
+  selected: string[];
+  memberIds: string[];
+  space: Space;
+  onChange: (next: string[]) => void;
+}) {
+  const available = memberIds.filter((id) => !selected.includes(id));
+  return (
+    <div className="side-group">
+      <label>
+        {label}
+        <select
+          aria-label={label}
+          value=""
+          disabled={!available.length}
+          onChange={(e) => {
+            const id = e.target.value;
+            if (id && !selected.includes(id)) onChange([...selected, id]);
+          }}
+        >
+          <option value="">
+            {available.length ? placeholder : "Semua anggota sudah dipilih"}
+          </option>
+          {available.map((id) => (
+            <option key={id} value={id}>
+              {space.members[id]?.name || "Anggota"}
+            </option>
+          ))}
+        </select>
+      </label>
+      {!!selected.length && (
+        <div className="member-chips">
+          {selected.map((id) => {
+            const name = space.members[id]?.name || "Anggota";
+            return (
+              <span key={id} className="member-chip">
+                <Avatars s={space} ids={[id]} />
+                <span>{name}</span>
+                <button
+                  type="button"
+                  aria-label={removePrefix + " " + name}
+                  onClick={() => onChange(selected.filter((x) => x !== id))}
+                >
+                  <X />
+                </button>
+              </span>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function AttachmentCard({
   workspaceId,
@@ -134,11 +200,13 @@ export function Editor({
   const { s, p, user, send } = ctx,
     t = p.tasks.find((t) => t.id === draft.id);
   const [fields, set] = useState<Fields>(
-    t || {
-      ...blank,
-      title: draft.source?.text.slice(0, 120) || "",
-      description: draft.source?.text || "",
-    },
+    t
+      ? { ...t, supporters: t.supporters || [] }
+      : {
+          ...blank,
+          title: draft.source?.text.slice(0, 120) || "",
+          description: draft.source?.text || "",
+        },
   );
   const [col, column] = useState(draft.column),
     [check, setCheck] = useState(""),
@@ -235,6 +303,7 @@ export function Editor({
                     fields: {
                       title: fields.title,
                       assignees: fields.assignees,
+                      supporters: fields.supporters || [],
                       checks: fields.checks,
                       description: fields.description,
                       due: fields.due,
@@ -568,27 +637,26 @@ export function Editor({
                 />
               </label>
               {!read && (
-                <div className="side-group">
-                  <strong>Penanggung jawab</strong>
-                  <div className="row wrap">
-                    {Object.keys(p.roles).map((id) => (
-                      <label key={id} className="check">
-                        <input
-                          type="checkbox"
-                          checked={fields.assignees.includes(id)}
-                          onChange={(e) =>
-                            patch({
-                              assignees: e.target.checked
-                                ? [...fields.assignees, id]
-                                : fields.assignees.filter((i) => i !== id),
-                            })
-                          }
-                        />
-                        {s.members[id]?.name}
-                      </label>
-                    ))}
-                  </div>
-                </div>
+                <>
+                  <MemberPicker
+                    label="Penanggung jawab"
+                    placeholder="Pilih penanggung jawab…"
+                    removePrefix="Hapus penanggung jawab"
+                    selected={fields.assignees}
+                    memberIds={Object.keys(p.roles)}
+                    space={s}
+                    onChange={(assignees) => patch({ assignees })}
+                  />
+                  <MemberPicker
+                    label="Support"
+                    placeholder="Pilih anggota support…"
+                    removePrefix="Hapus support"
+                    selected={fields.supporters || []}
+                    memberIds={Object.keys(p.roles)}
+                    space={s}
+                    onChange={(supporters) => patch({ supporters })}
+                  />
+                </>
               )}
               {!read && (
                 <button

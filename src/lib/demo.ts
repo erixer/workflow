@@ -11,6 +11,7 @@ export const blank: Fields = {
   label: "",
   checks: [],
   assignees: [],
+  supporters: [],
 };
 export function sample(): Space {
   const s = space("Studio Ruang", me);

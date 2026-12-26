@@ -10,6 +10,7 @@ const fields = z.object({
   label: z.string().trim().max(30),
   due: z.union([z.literal(""), z.iso.date()]),
   assignees: z.array(id).max(30),
+  supporters: z.array(id).max(30).optional(),
   checks: z.array(z.object({ text: name, done: z.boolean() })).max(80),
 });
 export type Fields = z.infer<typeof fields>;
@@ -164,6 +165,7 @@ export function visible(input: Space, user: string): Space {
           history: [],
           source: undefined,
           assignees: [],
+          supporters: [],
         }));
       p.messages = [];
       p.roles = {};
@@ -272,8 +274,10 @@ export function apply(
         Object.values(p.roles).includes("manager"),
         "Tunjuk manager pengganti dahulu",
       );
-      for (const t of p.tasks)
+      for (const t of p.tasks) {
         t.assignees = t.assignees.filter((x) => x !== a.user);
+        if (t.supporters) t.supporters = t.supporters.filter((x) => x !== a.user);
+      }
     }
     delete s.members[a.user];
     s.alerts = s.alerts.filter((n) => n.user !== a.user);
@@ -289,8 +293,11 @@ export function apply(
       );
       if (a.role === "none") {
         delete p.roles[a.user];
-        for (const t of p.tasks)
+        for (const t of p.tasks) {
           t.assignees = t.assignees.filter((x) => x !== a.user);
+          if (t.supporters)
+            t.supporters = t.supporters.filter((x) => x !== a.user);
+        }
         s.alerts = s.alerts.filter(
           (n) => n.project !== p.id || n.user !== a.user,
         );
@@ -320,9 +327,11 @@ export function apply(
     } else {
       const t = p.tasks.find((t) => t.id === a.task);
       if (a.type === "save") {
+        const supporters = [...new Set(a.fields.supporters || [])];
         requireThat(
           p.columns.some((c) => c.id === a.column) &&
-            a.fields.assignees.every((x) => !!p.roles[x]),
+            a.fields.assignees.every((x) => !!p.roles[x]) &&
+            supporters.every((x) => !!p.roles[x]),
         );
         requireThat(
           !a.source ||
@@ -342,8 +351,12 @@ export function apply(
         };
         if (a.task) requireThat(t);
         else p.tasks.push(task);
-        for (const id of new Set(a.fields.assignees))
-          if (!t?.assignees.includes(id))
+        const prevPeople = new Set([
+          ...(t?.assignees || []),
+          ...(t?.supporters || []),
+        ]);
+        for (const id of new Set([...a.fields.assignees, ...supporters]))
+          if (!prevPeople.has(id))
             s.alerts.push({
               id: uuid(),
               user: id,
@@ -364,6 +377,7 @@ export function apply(
         Object.assign(task, a.fields, {
           column: a.column,
           assignees: [...new Set(a.fields.assignees)],
+          supporters,
         });
       } else {
         requireThat(t, "Tugas tidak ditemukan");

@@ -37,9 +37,10 @@ Semua ID entitas merupakan UUID string. Urutan array columns dan tasks dipakai u
 | projects[].shares | Map dari UUID guest ke daftar ID tugas yang boleh dilihat |
 | projects[].columns[] | id, name dan done boolean. Status selesai menggunakan done |
 | projects[].messages[] | id, author berupa UUID anggota, text dan time ISO dalam UTC |
-| projects[].tasks[] | id, title, description, label, priority, column, assignees, due, checks, comments, history, files serta source dan cover opsional |
+| projects[].tasks[] | id, title, description, label, priority, column, assignees, supporters (opsional), due, checks, comments, history, files serta source dan cover opsional |
 | tasks[].column | ID kolom pada proyek yang sama |
-| tasks[].assignees | Array UUID anggota proyek, boleh kosong |
+| tasks[].assignees | Array UUID anggota proyek (penanggung jawab), boleh kosong |
+| tasks[].supporters | Opsional, array UUID anggota proyek (support), boleh kosong |
 | tasks[].priority | Rendah, Sedang, Tinggi atau Urgent |
 | tasks[].due | Tanggal YYYY-MM-DD di Asia/Jakarta. String kosong berarti tanpa tenggat |
 | tasks[].checks[] | text dan done. Persentase dihitung dari checklist yang selesai |
