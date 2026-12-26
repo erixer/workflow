@@ -826,6 +826,54 @@ dialog.trello-modal {
   border-radius: 16px;
   box-shadow: 0 24px 60px -12px rgba(18, 20, 42, 0.28);
 }
+dialog.preview-modal {
+  width: min(920px, 95vw);
+  max-height: 92dvh;
+  border-radius: 16px;
+  box-shadow: 0 28px 70px -12px rgba(14, 16, 36, 0.42);
+}
+dialog.confirm-modal {
+  width: min(440px, 94vw);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px -12px rgba(18, 20, 42, 0.34);
+}
+.preview-stage {
+  display: grid;
+  gap: 14px;
+}
+.preview-stage-img {
+  width: 100%;
+  max-height: 68dvh;
+  object-fit: contain;
+  border-radius: 10px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+.preview-stage-pdf {
+  width: 100%;
+  height: 68dvh;
+  border-radius: 10px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+.preview-footer {
+  padding-top: 4px;
+}
+.confirm-box {
+  display: grid;
+  gap: 18px;
+}
+.confirm-lead {
+  align-items: start;
+  gap: 12px;
+}
+.confirm-lead p {
+  margin: 0;
+}
+.confirm-actions {
+  justify-content: flex-end;
+  gap: 10px;
+}
 dialog.trello-modal section {
   padding: 22px 24px 26px;
 }
@@ -1107,16 +1155,76 @@ blockquote {
 }
 .toast {
   position: fixed;
-  bottom: 25px;
+  bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
-  padding: 12px 20px;
-  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px 11px 16px;
+  border-radius: 12px;
   background: #252739;
   color: white;
+  box-shadow: 0 14px 32px -6px rgba(18, 20, 42, 0.34);
   z-index: 100;
   width: max-content;
-  max-width: 90vw;
+  max-width: min(520px, 92vw);
+  font-weight: 600;
+}
+.modal-alert-dock {
+  position: sticky;
+  bottom: 0;
+  margin-top: 16px;
+  z-index: 5;
+}
+.modal-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 11px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  box-shadow: 0 10px 24px -8px rgba(18, 20, 42, 0.2);
+}
+.toast > span,
+.modal-alert > span {
+  flex: 1;
+  min-width: 0;
+}
+.tone-success {
+  background: #137a5e;
+  color: #fff;
+  border-color: #1ea37f;
+}
+.tone-error {
+  background: #c53939;
+  color: #fff;
+  border-color: #e05a5a;
+}
+.tone-info {
+  background: #252739;
+  color: #fff;
+  border-color: #3d415c;
+}
+.alert-close {
+  color: inherit;
+  padding: 3px;
+  opacity: 0.85;
+}
+.alert-close:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: inherit;
+  opacity: 1;
+}
+.danger {
+  background: #d23f3f;
+  color: #fff;
+  padding: 10px 16px;
+}
+.danger:hover {
+  background: #b53030;
+  color: #fff;
 }
 .center {
   display: grid;

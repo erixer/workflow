@@ -11,6 +11,7 @@ test("create, edit checklist, comment, reload, delete", async ({ page }) => {
   await page.getByPlaceholder("Tambah checklist").fill("Uji pertama");
   await page.getByPlaceholder("Tambah checklist").press("Enter");
   await page.getByText("Simpan tugas").click();
+  await expect(page.getByText("Tugas berhasil ditambahkan")).toBeVisible();
   await page.getByText("Uji FlowSpace", { exact: true }).click();
   await page.getByPlaceholder("Tulis komentar").fill("Siap");
   await page.getByText("Kirim", { exact: true }).click();
@@ -21,11 +22,17 @@ test("create, edit checklist, comment, reload, delete", async ({ page }) => {
     .selectOption({ label: "Review" });
   await page.getByText("Simpan tugas").click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText("Tugas berhasil diperbarui")).toBeVisible();
   await page.reload();
   await page.getByText("Uji FlowSpace", { exact: true }).click();
   await expect(page.getByLabel("Uji pertama")).toBeChecked();
-  page.on("dialog", (d) => d.accept());
   await page.getByText("Hapus", { exact: true }).click();
+  await expect(page.locator("dialog.confirm-modal")).toBeVisible();
+  await page.getByRole("button", { name: "Batal", exact: true }).click();
+  await expect(page.locator("dialog.confirm-modal")).toHaveCount(0);
+  await page.getByText("Hapus", { exact: true }).click();
+  await page.getByRole("button", { name: "Ya, hapus" }).click();
+  await expect(page.getByText("Tugas berhasil dihapus")).toBeVisible();
   await expect(page.getByText("Uji FlowSpace", { exact: true })).toHaveCount(0);
 });
 test("drag between columns, sync second tab", async ({ page, context }) => {
@@ -116,10 +123,18 @@ test("column controls, attachment and inbox read state", async ({ page }) => {
     });
   await expect(page.getByText("mockup.png")).toBeVisible();
   await page.getByRole("button", { name: "Pratinjau mockup.png" }).click();
-  await expect(
-    page.getByRole("region", { name: "Pratinjau lampiran mockup.png" }),
-  ).toBeVisible();
+  await expect(page.locator("dialog.preview-modal")).toBeVisible();
+  await expect(page.locator("dialog.preview-modal img")).toBeVisible();
   await page.getByRole("button", { name: "Tutup pratinjau" }).click();
+  await expect(page.locator("dialog.preview-modal")).toHaveCount(0);
+  await page.locator("input[type=file]").setInputFiles({
+    name: "bad.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("invalid"),
+  });
+  await expect(page.locator(".modal-alert-dock [role=alert]")).toContainText(
+    "Gunakan PNG, JPEG atau PDF hingga 2 MB",
+  );
   await page.getByRole("button", { name: "Tutup", exact: true }).click();
   await page.getByLabel("Notifikasi").click();
   await page.getByText("Tandai semua dibaca").click();

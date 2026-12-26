@@ -12,6 +12,7 @@ import {
   MessageSquare,
   History,
   AlignLeft,
+  AlertTriangle,
 } from "lucide-react";
 import {
   type Attachment,
@@ -26,9 +27,10 @@ import {
   classifyAttachment,
   validateAttachmentFile,
 } from "@/lib/attachments";
+import { createNotice, type Notice } from "@/lib/feedback";
 import { blank } from "@/lib/demo";
 import { download, resolveAttachmentUrl } from "@/lib/store";
-import { Avatars, Modal, type Shared } from "./common";
+import { AlertBar, Avatars, Modal, type Shared } from "./common";
 
 export type Draft = { id?: string; column: string; source?: Message };
 
@@ -194,8 +196,8 @@ export function Editor({
   ctx: Shared;
   draft: Draft;
   close: () => void;
-  notify: (v: string) => void;
-  note: string;
+  notify: (v: Notice | null) => void;
+  note: Notice | null;
 }) {
   const { s, p, user, send } = ctx,
     t = p.tasks.find((t) => t.id === draft.id);
@@ -212,6 +214,8 @@ export function Editor({
     [check, setCheck] = useState(""),
     [comment, setComment] = useState(""),
     [dragFile, setDragFile] = useState(false),
+    [confirmDelete, setConfirmDelete] = useState(false),
+    [deleting, setDeleting] = useState(false),
     [preview, setPreview] = useState<{ file: Attachment; url: string } | null>(
       null,
     );
@@ -235,7 +239,7 @@ export function Editor({
     if (!t) return;
     const valid = validateAttachmentFile(file);
     if (!valid.ok) {
-      notify(valid.error);
+      notify(createNotice("error", valid.error));
       return;
     }
     void send({ type: "file", task: t.id, filename: file.name }, file);
@@ -280,11 +284,6 @@ export function Editor({
           di daftar <b>{colName}</b>
         </p>
       )}
-      {note && (
-        <p role="status" className="trello-status">
-          {note}
-        </p>
-      )}
       {draft.id && !t ? (
         <p>Tugas sudah tidak tersedia.</p>
       ) : (
@@ -296,7 +295,12 @@ export function Editor({
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (revision !== t?.history.at(-1)?.id)
-                  return notify("Tugas berubah. Buka ulang untuk meninjau.");
+                  return notify(
+                    createNotice(
+                      "error",
+                      "Tugas berubah. Buka ulang untuk meninjau.",
+                    ),
+                  );
                 if (
                   await send({
                     type: "save",
@@ -441,59 +445,11 @@ export function Editor({
                           onPreview={(file, url) => setPreview({ file, url })}
                           onDownload={(file) =>
                             void download(s.id, file).catch(() =>
-                              notify("Unduhan gagal"),
+                              notify(createNotice("error", "Unduhan gagal")),
                             )
                           }
                         />
                       ))}
-                    </div>
-                  )}
-                  {preview && (
-                    <div
-                      className="attach-preview"
-                      role="region"
-                      aria-label={"Pratinjau lampiran " + preview.file.name}
-                    >
-                      <div className="row between">
-                        <b>{preview.file.name}</b>
-                        <div className="row">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              void download(s.id, preview.file).catch(() =>
-                                notify("Unduhan gagal"),
-                              )
-                            }
-                          >
-                            <Download />
-                            Unduh
-                          </button>
-                          <button
-                            type="button"
-                            aria-label="Tutup pratinjau"
-                            onClick={() => setPreview(null)}
-                          >
-                            <X />
-                          </button>
-                        </div>
-                      </div>
-                      {classifyAttachment(
-                        preview.file.name,
-                        preview.file.path,
-                      ).kind === "image" ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={preview.url}
-                          alt={preview.file.name}
-                          className="preview-img"
-                        />
-                      ) : (
-                        <iframe
-                          src={preview.url}
-                          title={preview.file.name}
-                          className="preview-pdf"
-                        />
-                      )}
                     </div>
                   )}
                   <label
@@ -710,13 +666,7 @@ export function Editor({
                 <button
                   type="button"
                   className="bordered red side-full"
-                  onClick={async () => {
-                    if (
-                      confirm("Hapus tugas ini beserta lampirannya?") &&
-                      (await send({ type: "delete", task: t.id }))
-                    )
-                      close();
-                  }}
+                  onClick={() => setConfirmDelete(true)}
                 >
                   <Trash2 />
                   Hapus
@@ -725,6 +675,103 @@ export function Editor({
             )}
           </div>
         </div>
+      )}
+      <div className="modal-alert-dock">
+        <AlertBar notice={note} onClose={() => notify(null)} />
+      </div>
+      {preview && (
+        <Modal
+          title={preview.file.name}
+          size="preview"
+          close={() => setPreview(null)}
+        >
+          <div className="preview-stage">
+            {classifyAttachment(preview.file.name, preview.file.path).kind ===
+            "image" ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={preview.url}
+                alt={preview.file.name}
+                className="preview-stage-img"
+              />
+            ) : (
+              <iframe
+                src={preview.url}
+                title={preview.file.name}
+                className="preview-stage-pdf"
+              />
+            )}
+            <div className="row between preview-footer">
+              <small>
+                {classifyAttachment(preview.file.name, preview.file.path).label}
+              </small>
+              <div className="row">
+                <button
+                  type="button"
+                  className="bordered"
+                  onClick={() =>
+                    void download(s.id, preview.file).catch(() =>
+                      notify(createNotice("error", "Unduhan gagal")),
+                    )
+                  }
+                >
+                  <Download />
+                  Unduh
+                </button>
+                <button
+                  type="button"
+                  className="primary"
+                  aria-label="Tutup pratinjau"
+                  onClick={() => setPreview(null)}
+                >
+                  Tutup pratinjau
+                </button>
+              </div>
+            </div>
+          </div>
+        </Modal>
+      )}
+      {confirmDelete && t && (
+        <Modal
+          title="Konfirmasi hapus tugas"
+          size="confirm"
+          close={() => !deleting && setConfirmDelete(false)}
+        >
+          <div className="confirm-box">
+            <div className="row confirm-lead">
+              <AlertTriangle className="red" />
+              <p>
+                Hapus tugas <b>{t.title}</b> beserta seluruh lampirannya?
+                Tindakan ini tidak dapat dibatalkan.
+              </p>
+            </div>
+            <div className="row confirm-actions">
+              <button
+                type="button"
+                className="bordered"
+                disabled={deleting}
+                onClick={() => setConfirmDelete(false)}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                className="danger"
+                disabled={deleting}
+                onClick={async () => {
+                  setDeleting(true);
+                  const ok = await send({ type: "delete", task: t.id });
+                  setDeleting(false);
+                  setConfirmDelete(false);
+                  if (ok) close();
+                }}
+              >
+                <Trash2 />
+                {deleting ? "Menghapus…" : "Ya, hapus"}
+              </button>
+            </div>
+          </div>
+        </Modal>
       )}
     </Modal>
   );

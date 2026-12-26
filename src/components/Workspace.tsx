@@ -43,7 +43,13 @@ import {
   type Space,
   type Task,
 } from "@/lib/domain";
-import { Avatars, Logo, Modal, Splash, type Shared } from "./common";
+import {
+  createNotice,
+  errorNoticeFromUnknown,
+  successMessageForAction,
+  type Notice,
+} from "@/lib/feedback";
+import { AlertBar, Avatars, Logo, Modal, Splash, type Shared } from "./common";
 import { Board } from "./Board";
 import { Editor, type Draft } from "./Editor";
 import { Chat, Members, Calendar, Dashboard, List } from "./Views";
@@ -93,7 +99,7 @@ export function Workspace({ user }: { user: string }) {
     [filters, expand] = useState(false),
     [dark, theme] = useState(false),
     [menu, toggle] = useState(false),
-    [note, notify] = useState(""),
+    [note, notify] = useState<Notice | null>(null),
     [busy, setBusy] = useState(false);
   const locked = useRef(false);
   const { view, setView } = useUI();
@@ -135,7 +141,7 @@ export function Workspace({ user }: { user: string }) {
   }, [user, refetch]);
   useEffect(() => {
     if (!note) return;
-    const t = setTimeout(() => notify(""), 4500);
+    const t = setTimeout(() => notify(null), note.tone === "error" ? 6500 : 4500);
     return () => clearTimeout(t);
   }, [note]);
   function reset() {
@@ -163,7 +169,7 @@ export function Workspace({ user }: { user: string }) {
     toggle(false);
   }
   function fail(e: unknown) {
-    notify(e instanceof Error ? e.message : "Gagal memproses perubahan");
+    notify(errorNoticeFromUnknown(e));
   }
   async function send(op: Action, file?: File) {
     if (locked.current) return false;
@@ -206,7 +212,12 @@ export function Workspace({ user }: { user: string }) {
       const fresh = await refetch();
       if (result.invite) code(result.invite);
       if (fresh.error) {
-        notify("Tersimpan, tetapi gagal memuat ulang. Periksa koneksi.");
+        notify(
+          createNotice(
+            "error",
+            "Tersimpan, tetapi gagal memuat ulang. Periksa koneksi.",
+          ),
+        );
         return true;
       }
       if (op.type === "project")
@@ -214,8 +225,8 @@ export function Workspace({ user }: { user: string }) {
           "Board",
           fresh.data?.find((w) => w.id === s.id)?.projects.at(-1)?.id,
         );
-      if (op.type === "move" || op.type === "order") notify("Urutan disimpan");
-      if (op.type === "save") notify("Tugas tersimpan");
+      const okMsg = successMessageForAction(op);
+      if (okMsg) notify(createNotice("success", okMsg));
       return true;
     } catch (e) {
       client.setQueryData(key, spaces);
@@ -245,6 +256,14 @@ export function Workspace({ user }: { user: string }) {
         }
         await refetch();
         switchTo(id);
+        notify(
+          createNotice(
+            "success",
+            modal === "Workspace baru"
+              ? "Workspace berhasil ditambahkan"
+              : "Berhasil bergabung ke workspace",
+          ),
+        );
       } else if (
         !(await send({
           type: modal === "Proyek baru" ? "project" : "column",
@@ -257,10 +276,8 @@ export function Workspace({ user }: { user: string }) {
       fail(e);
     }
   }
-  const notice = note && (
-    <div role="status" className="toast">
-      {note}
-    </div>
+  const notice = (
+    <AlertBar notice={note} onClose={() => notify(null)} floating />
   );
   const choices = (
     <>
@@ -315,7 +332,7 @@ export function Workspace({ user }: { user: string }) {
           </button>
         </form>
       )}
-      {notice}
+      {note && <AlertBar notice={note} onClose={() => notify(null)} />}
     </Modal>
   );
   if (isPending) return <Splash label="Memuat workspace…" />;

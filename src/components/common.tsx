@@ -1,7 +1,8 @@
-import { X } from "lucide-react";
+import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
 import { useRef, useEffect } from "react";
 import { motion } from "motion/react";
 import { type Space, type Project, type Action, type Task } from "@/lib/domain";
+import { type Notice } from "@/lib/feedback";
 export type Send = (op: Action, file?: File) => Promise<boolean>;
 export type Shared = {
   s: Space;
@@ -70,6 +71,45 @@ export function Avatars({ s, ids }: { s: Space; ids: string[] }) {
     </span>
   );
 }
+export function AlertBar({
+  notice,
+  onClose,
+  floating = false,
+}: {
+  notice: Notice | null;
+  onClose?: () => void;
+  floating?: boolean;
+}) {
+  if (!notice) return null;
+  const Icon =
+    notice.tone === "success"
+      ? CheckCircle2
+      : notice.tone === "error"
+        ? AlertCircle
+        : Info;
+  return (
+    <div
+      role={notice.tone === "error" ? "alert" : "status"}
+      aria-live={notice.tone === "error" ? "assertive" : "polite"}
+      className={
+        (floating ? "toast " : "modal-alert ") + "tone-" + notice.tone
+      }
+    >
+      <Icon />
+      <span>{notice.message}</span>
+      {onClose && (
+        <button
+          type="button"
+          className="alert-close"
+          aria-label="Tutup pemberitahuan"
+          onClick={onClose}
+        >
+          <X />
+        </button>
+      )}
+    </div>
+  );
+}
 export function Modal({
   title,
   children,
@@ -81,7 +121,7 @@ export function Modal({
   children: React.ReactNode;
   close: () => void;
   drawer?: boolean;
-  size?: "default" | "trello";
+  size?: "default" | "trello" | "preview" | "confirm";
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -99,7 +139,13 @@ export function Modal({
   }, []);
   const cls = [
     drawer ? "drawer" : "",
-    size === "trello" ? "trello-modal" : "",
+    size === "trello"
+      ? "trello-modal"
+      : size === "preview"
+        ? "preview-modal"
+        : size === "confirm"
+          ? "confirm-modal"
+          : "",
   ]
     .filter(Boolean)
     .join(" ");
