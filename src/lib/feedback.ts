@@ -24,6 +24,8 @@ export function successMessageForAction(op: Action): string | null {
       return "Proyek berhasil ditambahkan";
     case "column":
       return "Kolom berhasil ditambahkan";
+    case "deleteColumn":
+      return "Kolom berhasil dihapus";
     case "move":
     case "order":
       return "Urutan berhasil diperbarui";

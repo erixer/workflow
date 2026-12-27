@@ -219,3 +219,78 @@ test("supporters require project membership, deduplicate, hide from guest, and c
     [],
   );
 });
+test("deleteColumn requires manager, empty column, and at least one remaining column", () => {
+  const { s, p, cmd, member } = fixture();
+
+  // Tambah kolom kosong baru lalu hapus sebagai manager
+  const withExtra = apply(s, cmd({ type: "column", name: "Arsip Uji" }), me);
+  const extraCol = withExtra.projects[0].columns.at(-1)!;
+
+  // Member biasa tidak boleh menghapus kolom
+  assert.throws(
+    () =>
+      apply(
+        withExtra,
+        {
+          workspace: withExtra.id,
+          project: p.id,
+          request: uuid(),
+          version: withExtra.version,
+          op: { type: "deleteColumn", column: extraCol.id },
+        },
+        member,
+      ),
+    /Akses ditolak/,
+  );
+
+  // Kolom yang masih berisi tugas ditolak
+  assert.throws(
+    () =>
+      apply(
+        withExtra,
+        {
+          workspace: withExtra.id,
+          project: p.id,
+          request: uuid(),
+          version: withExtra.version,
+          op: { type: "deleteColumn", column: p.columns[0].id },
+        },
+        me,
+      ),
+    /Pindahkan atau hapus tugas/,
+  );
+
+  // Kolom kosong berhasil dihapus oleh manager
+  const deleted = apply(
+    withExtra,
+    {
+      workspace: withExtra.id,
+      project: p.id,
+      request: uuid(),
+      version: withExtra.version,
+      op: { type: "deleteColumn", column: extraCol.id },
+    },
+    me,
+  );
+  assert.equal(
+    deleted.projects[0].columns.some((c) => c.id === extraCol.id),
+    false,
+  );
+
+  // Tidak boleh menghapus kolom terakhir
+  const singleColSpace = structuredClone(s);
+  singleColSpace.projects[0].columns = [singleColSpace.projects[0].columns[0]];
+  singleColSpace.projects[0].tasks = [];
+  assert.throws(
+    () =>
+      apply(
+        singleColSpace,
+        cmd({
+          type: "deleteColumn",
+          column: singleColSpace.projects[0].columns[0].id,
+        }),
+        me,
+      ),
+    /Minimal harus ada satu kolom/,
+  );
+});

@@ -157,7 +157,7 @@ async function run(req: Request) {
     return response(
       {
         error:
-          /^(Akses|Undangan|Konflik|Harus|Pesan|Tugas|Tujuan|Tunjuk|Item)/.test(
+          /^(Akses|Undangan|Konflik|Harus|Pesan|Tugas|Tujuan|Tunjuk|Item|Kolom|Minimal|Pindahkan)/.test(
             reason,
           )
             ? reason

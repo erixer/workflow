@@ -396,14 +396,15 @@ header b {
 .board {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(246px, 1fr);
+  grid-auto-columns: minmax(304px, 340px);
   align-items: stretch;
-  gap: 15px;
+  gap: 16px;
   overflow-x: auto;
   padding-bottom: 18px;
-  min-height: calc(100dvh - 295px);
 }
 .lane {
+  display: flex;
+  flex-direction: column;
   border-radius: 15px;
   background: var(--soft);
   padding: 0 11px 12px;
@@ -412,6 +413,15 @@ header b {
     background 0.18s ease,
     border-color 0.18s ease,
     opacity 0.18s ease;
+}
+.lane-cards {
+  flex: 1;
+  min-height: 8px;
+  max-height: 468px;
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
 }
 .lane.over {
   border-color: var(--acc);
@@ -426,7 +436,7 @@ header b {
   transform: rotate(2deg) scale(1.02);
   box-shadow: 0 20px 38px -10px rgba(24, 25, 50, 0.24);
   border-color: var(--acc);
-  width: 290px;
+  width: 310px;
 }
 .lanehead {
   padding: 14px 4px;
@@ -873,6 +883,119 @@ dialog.confirm-modal {
 .confirm-actions {
   justify-content: flex-end;
   gap: 10px;
+}
+.account-trigger {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 6px;
+  gap: 10px;
+  color: var(--ink);
+}
+.account-trigger > div {
+  flex: 1;
+  min-width: 0;
+}
+.account-trigger b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile-btn {
+  padding: 2px;
+  border-radius: 999px;
+}
+.member-name-btn {
+  padding: 4px 8px 4px 4px;
+  margin-right: auto;
+  color: var(--ink);
+  justify-content: flex-start;
+}
+.profile-modal-body {
+  display: grid;
+  gap: 16px;
+}
+.profile-hero {
+  gap: 14px;
+  align-items: center;
+}
+.profile-avatar .avatar {
+  width: 48px;
+  height: 48px;
+  font-size: 16px;
+}
+.profile-meta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.profile-meta h3 {
+  margin: 0;
+  font-size: 17px;
+}
+.profile-email {
+  color: var(--acc);
+}
+.profile-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.profile-info-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  min-width: 0;
+}
+.profile-info-item > div {
+  display: grid;
+  min-width: 0;
+}
+.profile-info-item b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+}
+.profile-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.profile-stats > div {
+  display: grid;
+  justify-items: center;
+  padding: 10px 6px;
+  border-radius: 10px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+.profile-stats b {
+  font-size: 18px;
+}
+.profile-projects {
+  display: grid;
+  gap: 8px;
+}
+.profile-project-list {
+  display: grid;
+  gap: 6px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+@media (max-width: 480px) {
+  .profile-info-grid {
+    grid-template-columns: 1fr;
+  }
+  .profile-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 dialog.trello-modal section {
   padding: 22px 24px 26px;
@@ -1322,7 +1445,7 @@ blockquote {
     padding: 22px 18px;
   }
   .board {
-    grid-auto-columns: minmax(260px, 1fr);
+    grid-auto-columns: minmax(290px, 320px);
   }
 }
 @media (max-width: 850px) {
@@ -1374,7 +1497,7 @@ blockquote {
     padding: 10px;
   }
   .board {
-    grid-auto-columns: min(80vw, 300px);
+    grid-auto-columns: min(84vw, 320px);
     gap: 10px;
   }
   .stats {

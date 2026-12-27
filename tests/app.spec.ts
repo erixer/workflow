@@ -176,3 +176,50 @@ test("select penanggung jawab and support via dropdown in trello modal", async (
     page.getByRole("button", { name: "Hapus support Raka Aditya" }),
   ).toHaveCount(0);
 });
+test("add and delete empty column, block non-empty column delete, and enforce wide scrollable lanes", async ({
+  page,
+}) => {
+  const firstLane = page.locator(".lane").first();
+  const box = await firstLane.boundingBox();
+  if (!box) throw Error("Lane bounds unavailable");
+  expect(box.width).toBeGreaterThanOrEqual(290);
+
+  await page.getByTitle("Kolom baru").click();
+  await page.getByPlaceholder("Nama").fill("QA Temp");
+  await page.getByText("Simpan", { exact: true }).click();
+  await expect(page.getByText("Kolom berhasil ditambahkan")).toBeVisible();
+  await expect(page.locator(".lanehead").last()).toContainText("QA Temp");
+
+  // Kolom berisi tugas tidak bisa langsung dihapus
+  await page.getByRole("button", { name: "Hapus kolom To Do" }).click();
+  await expect(page.locator("dialog.confirm-modal")).toContainText(
+    "Pindahkan atau hapus tugas di kolom ini terlebih dahulu",
+  );
+  await page.getByRole("button", { name: "Mengerti" }).click();
+
+  // Kolom kosong dapat dihapus dengan konfirmasi
+  await page.getByRole("button", { name: "Hapus kolom QA Temp" }).click();
+  await expect(page.locator("dialog.confirm-modal")).toBeVisible();
+  await page.getByRole("button", { name: "Ya, hapus" }).click();
+  await expect(page.getByText("Kolom berhasil dihapus")).toBeVisible();
+  await expect(page.locator(".lanehead").filter({ hasText: "QA Temp" })).toHaveCount(0);
+});
+test("clicking user or member name opens profile detail modal", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "Buka profil Achmad Khoiri" }).click();
+  const dialog = page.getByRole("dialog", { name: "Detail profil" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("Achmad Khoiri");
+  await expect(dialog).toContainText("Owner workspace");
+  await expect(dialog).toContainText("Website Redesign");
+  await dialog.getByRole("button", { name: "Tutup", exact: true }).first().click();
+  await expect(dialog).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Anggota" }).first().click();
+  await page.getByRole("button", { name: "Detail profil Nadia Putri" }).click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("Nadia Putri");
+  await dialog.getByRole("button", { name: "Tutup", exact: true }).first().click();
+  await expect(dialog).toHaveCount(0);
+});

@@ -52,6 +52,7 @@ import {
 import { AlertBar, Avatars, Logo, Modal, Splash, type Shared } from "./common";
 import { Board } from "./Board";
 import { Editor, type Draft } from "./Editor";
+import { ProfileModal } from "./ProfileModal";
 import { Chat, Members, Calendar, Dashboard, List } from "./Views";
 const tabs = [
   ["Board", Columns3],
@@ -90,6 +91,7 @@ export function Workspace({ user }: { user: string }) {
   const [wid, workspace] = useState(""),
     [pid, project] = useState(""),
     [draft, edit] = useState<Draft>(),
+    [profileId, setProfileId] = useState<string | null>(null),
     [modal, pop] = useState<Popup>(),
     [input, value] = useState(""),
     [invite, code] = useState("");
@@ -439,11 +441,21 @@ export function Workspace({ user }: { user: string }) {
           ))}
         </nav>
         <div className="account">
-          <Avatars s={s} ids={[user]} />
-          <div>
-            <b>{member.name}</b>
-            <small>{member.role}</small>
-          </div>
+          <button
+            type="button"
+            className="account-trigger"
+            aria-label={"Buka profil " + member.name}
+            onClick={() => {
+              setProfileId(user);
+              toggle(false);
+            }}
+          >
+            <Avatars s={s} ids={[user]} />
+            <div>
+              <b>{member.name}</b>
+              <small>{member.role}</small>
+            </div>
+          </button>
           <button title="Workspace" onClick={() => popup("Workspace")}>
             <Settings2 />
           </button>
@@ -480,7 +492,15 @@ export function Workspace({ user }: { user: string }) {
                 {!!unread && <i />}
               </button>
             )}
-            <Avatars s={s} ids={[user]} />
+            <button
+              type="button"
+              className="profile-btn"
+              title={"Profil " + member.name}
+              aria-label={"Profil " + member.name}
+              onClick={() => setProfileId(user)}
+            >
+              <Avatars s={s} ids={[user]} />
+            </button>
           </div>
         </header>
         <div className="content">
@@ -590,7 +610,12 @@ export function Workspace({ user }: { user: string }) {
             </>
           )}
           {view === "Anggota" && !guest ? (
-            <Members key={s.id} {...ctx} invite={invite} />
+            <Members
+              key={s.id}
+              {...ctx}
+              invite={invite}
+              onProfile={(id) => setProfileId(id)}
+            />
           ) : view === "Inbox" ? (
             <div className="panel">
               <div className="row between">
@@ -663,7 +688,17 @@ export function Workspace({ user }: { user: string }) {
           note={note}
         />
       )}
-      {!draft && !modal && notice}
+      {profileId && (
+        <ProfileModal
+          space={s}
+          memberId={profileId}
+          currentUserId={user}
+          activeProjectId={p?.id}
+          close={() => setProfileId(null)}
+          onSelectProject={(id) => go("Board", id)}
+        />
+      )}
+      {!draft && !modal && !profileId && notice}
       <span aria-live="polite" className="sr-only">
         {busy ? "Menyimpan" : ""}
       </span>

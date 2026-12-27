@@ -77,6 +77,7 @@ export const action = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("share"), user: id, task: id }),
   z.object({ type: z.literal("column"), name }),
+  z.object({ type: z.literal("deleteColumn"), column: id }),
   z.object({ type: z.literal("order"), column: id, before: id.nullable() }),
   z.object({
     type: z.literal("save"),
@@ -319,6 +320,16 @@ export function apply(
     } else if (a.type === "column") {
       requireThat(manager);
       p.columns.push({ id: uuid(), name: a.name, done: false });
+    } else if (a.type === "deleteColumn") {
+      requireThat(manager);
+      const col = p.columns.find((c) => c.id === a.column);
+      requireThat(col, "Kolom tidak ditemukan");
+      requireThat(p.columns.length > 1, "Minimal harus ada satu kolom");
+      requireThat(
+        !p.tasks.some((t) => t.column === a.column),
+        "Pindahkan atau hapus tugas di kolom ini dahulu",
+      );
+      p.columns = p.columns.filter((c) => c.id !== a.column);
     } else if (a.type === "order") {
       requireThat(manager);
       reorder(p.columns, a.column, a.before);

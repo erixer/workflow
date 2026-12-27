@@ -26,8 +26,10 @@ import {
   ChevronRight,
   Paperclip,
   Check,
+  Trash2,
+  AlertTriangle,
 } from "lucide-react";
-import { today, late, type Task } from "@/lib/domain";
+import { today, late, type Project, type Task } from "@/lib/domain";
 import {
   previewColumnOrder,
   previewTaskMove,
@@ -36,7 +38,7 @@ import {
   type CardTarget,
   type ColumnTarget,
 } from "@/lib/board-preview";
-import { Avatars, dateLabel, type Shared } from "./common";
+import { Avatars, Modal, dateLabel, type Shared } from "./common";
 
 type Props = Shared & { tasks: Task[]; add: (id: string) => void };
 
@@ -181,6 +183,10 @@ export function Board(ctx: Props) {
   const [drag, setDrag] = useState("");
   const [cardTarget, setCardTarget] = useState<CardTarget | null>(null);
   const [colTarget, setColTarget] = useState<ColumnTarget | null>(null);
+  const [confirmCol, setConfirmCol] = useState<
+    Project["columns"][number] | null
+  >(null);
+  const [deletingCol, setDeletingCol] = useState(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -305,6 +311,16 @@ export function Board(ctx: Props) {
                       >
                         <ChevronRight />
                       </button>
+                      <button
+                        type="button"
+                        className="red"
+                        disabled={p.columns.length <= 1}
+                        title={"Hapus kolom " + c.name}
+                        aria-label={"Hapus kolom " + c.name}
+                        onClick={() => setConfirmCol(c)}
+                      >
+                        <Trash2 />
+                      </button>
                     </>
                   )}
                   {p.roles[user] && (
@@ -316,11 +332,13 @@ export function Board(ctx: Props) {
                     </button>
                   )}
                 </div>
-                {list.map((t) => (
-                  <Drop id={t.id} key={t.id}>
-                    <Card t={t} ctx={ctx} isGhost={drag === t.id} />
-                  </Drop>
-                ))}
+                <div className="lane-cards">
+                  {list.map((t) => (
+                    <Drop id={t.id} key={t.id}>
+                      <Card t={t} ctx={ctx} isGhost={drag === t.id} />
+                    </Drop>
+                  ))}
+                </div>
                 {p.roles[user] && (
                   <button className="add" onClick={() => add(c.id)}>
                     <Plus />
@@ -347,6 +365,65 @@ export function Board(ctx: Props) {
           ) : null}
         </DragOverlay>
       </DndContext>
+      {confirmCol && (() => {
+        const colTaskCount = p.tasks.filter(
+          (t) => t.column === confirmCol.id,
+        ).length;
+        return (
+          <Modal
+            title="Konfirmasi hapus kolom"
+            size="confirm"
+            close={() => !deletingCol && setConfirmCol(null)}
+          >
+            <div className="confirm-box">
+              <div className="row confirm-lead">
+                <AlertTriangle className="red" />
+                {colTaskCount > 0 ? (
+                  <p>
+                    Kolom <b>{confirmCol.name}</b> masih memiliki{" "}
+                    <b>{colTaskCount} tugas</b>. Pindahkan atau hapus tugas di
+                    kolom ini terlebih dahulu sebelum menghapus kolom.
+                  </p>
+                ) : (
+                  <p>
+                    Hapus kolom <b>{confirmCol.name}</b>? Tindakan ini tidak
+                    dapat dibatalkan.
+                  </p>
+                )}
+              </div>
+              <div className="row confirm-actions">
+                <button
+                  type="button"
+                  className="bordered"
+                  disabled={deletingCol}
+                  onClick={() => setConfirmCol(null)}
+                >
+                  {colTaskCount > 0 ? "Mengerti" : "Batal"}
+                </button>
+                {colTaskCount === 0 && (
+                  <button
+                    type="button"
+                    className="danger"
+                    disabled={deletingCol}
+                    onClick={async () => {
+                      setDeletingCol(true);
+                      await send({
+                        type: "deleteColumn",
+                        column: confirmCol.id,
+                      });
+                      setDeletingCol(false);
+                      setConfirmCol(null);
+                    }}
+                  >
+                    <Trash2 />
+                    {deletingCol ? "Menghapus…" : "Ya, hapus"}
+                  </button>
+                )}
+              </div>
+            </div>
+          </Modal>
+        );
+      })()}
     </MotionConfig>
   );
 }

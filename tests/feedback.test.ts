@@ -50,6 +50,10 @@ test("successMessageForAction distinguishes create vs update vs delete vs file",
     "Kolom berhasil ditambahkan",
   );
   assert.equal(
+    successMessageForAction({ type: "deleteColumn", column: colId }),
+    "Kolom berhasil dihapus",
+  );
+  assert.equal(
     successMessageForAction({ type: "message", text: "Halo" }),
     null,
   );

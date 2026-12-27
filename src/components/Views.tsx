@@ -251,12 +251,14 @@ export function Members({
   user,
   send,
   invite,
+  onProfile,
 }: {
   s: Space;
   p?: Project;
   user: string;
   send: Send;
   invite: string;
+  onProfile?: (userId: string) => void;
 }) {
   const [email, set] = useState(""),
     [guest, asGuest] = useState(false);
@@ -308,8 +310,15 @@ export function Members({
       {p && <h3>Akses proyek · {p.name}</h3>}
       {Object.values(s.members).map((m) => (
         <div className="row wrap member" key={m.id}>
-          <Avatars s={s} ids={[m.id]} />
-          <b>{m.name}</b>
+          <button
+            type="button"
+            className="member-name-btn"
+            aria-label={"Detail profil " + m.name}
+            onClick={() => onProfile?.(m.id)}
+          >
+            <Avatars s={s} ids={[m.id]} />
+            <b>{m.name}</b>
+          </button>
           <small>{m.role}</small>
           {p?.roles[user] === "manager" && m.role !== "guest" ? (
             <select
