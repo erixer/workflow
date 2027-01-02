@@ -24,6 +24,8 @@ import {
   Layers,
   Bell,
   Settings2,
+  Paperclip,
+  UserRound,
 } from "lucide-react";
 import {
   createSpace,
@@ -53,13 +55,21 @@ import { AlertBar, Avatars, Logo, Modal, Splash, type Shared } from "./common";
 import { Board } from "./Board";
 import { Editor, type Draft } from "./Editor";
 import { ProfileModal } from "./ProfileModal";
-import { Chat, Members, Calendar, Dashboard, List } from "./Views";
+import {
+  AttachmentsView,
+  Chat,
+  Members,
+  Calendar,
+  Dashboard,
+  List,
+} from "./Views";
 const tabs = [
+  ["Dashboard", LayoutDashboard],
   ["Board", Columns3],
   ["Daftar", ListIcon],
   ["Kalender", CalendarDays],
   ["Chat", MessageSquare],
-  ["Dashboard", LayoutDashboard],
+  ["Lampiran", Paperclip],
 ] as const;
 const nav = [
   ["Dashboard", LayoutDashboard],
@@ -524,7 +534,7 @@ export function Workspace({ user }: { user: string }) {
           {p && (
             <div className="tabs">
               {tabs
-                .filter(([v]) => !guest || v !== "Chat")
+                .filter(([v]) => !guest || !["Chat", "Lampiran"].includes(v))
                 .map(([v, Icon]) => (
                   <button
                     key={v}
@@ -540,7 +550,7 @@ export function Workspace({ user }: { user: string }) {
           {p && !["Anggota", "Inbox", "Chat"].includes(view) && (
             <>
               <div className="row between toolbar">
-                <div className="row">
+                <div className="row wrap toolbar-left">
                   <label className="search">
                     <Search />
                     <input
@@ -549,6 +559,42 @@ export function Workspace({ user }: { user: string }) {
                       onChange={(e) => search(e.target.value)}
                     />
                   </label>
+                  {!guest && (
+                    <div
+                      className="row quick-avatars"
+                      role="group"
+                      aria-label="Filter cepat anggota"
+                    >
+                      <button
+                        type="button"
+                        className={
+                          "avatar-filter" + (person === "none" ? " active" : "")
+                        }
+                        title="Tanpa PIC"
+                        aria-label="Filter tanpa PIC"
+                        onClick={() => filter(person === "none" ? "" : "none")}
+                      >
+                        <UserRound size={14} />
+                      </button>
+                      {Object.keys(p.roles).map((id) => {
+                        const memberName = s.members[id]?.name || "Anggota";
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            className={
+                              "avatar-filter" + (person === id ? " active" : "")
+                            }
+                            title={"Filter " + memberName}
+                            aria-label={"Filter " + memberName}
+                            onClick={() => filter(person === id ? "" : id)}
+                          >
+                            <Avatars s={s} ids={[id]} />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                   <button
                     className={
                       "bordered " +
@@ -665,7 +711,20 @@ export function Workspace({ user }: { user: string }) {
           ) : view === "Kalender" ? (
             <Calendar tasks={items} open={open} />
           ) : view === "Dashboard" ? (
-            <Dashboard key={s.id} ctx={ctx} items={items} />
+            <Dashboard
+              key={s.id}
+              ctx={ctx}
+              items={items}
+              onSelectProject={(id) => go("Board", id)}
+              onViewList={() => go("Daftar")}
+              onFilterMember={(id) => filter(person === id ? "" : id)}
+            />
+          ) : view === "Lampiran" && !guest ? (
+            <AttachmentsView
+              ctx={ctx}
+              items={items}
+              onError={(msg) => notify(createNotice("error", msg))}
+            />
           ) : view === "Chat" && !guest ? (
             <Chat
               key={p.id}

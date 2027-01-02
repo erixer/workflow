@@ -18,6 +18,7 @@ export type View =
   | "Daftar"
   | "Kalender"
   | "Chat"
+  | "Lampiran"
   | "Dashboard"
   | "Tugas saya"
   | "Inbox"

@@ -30,6 +30,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { today, late, type Project, type Task } from "@/lib/domain";
+import { buildTaskKeyMap } from "@/lib/jira-summary";
 import {
   previewColumnOrder,
   previewTaskMove,
@@ -88,11 +89,13 @@ function Drop({
 function Card({
   t,
   ctx,
+  issueKey,
   preview = false,
   isGhost = false,
 }: {
   t: Task;
   ctx: Props;
+  issueKey?: string;
   preview?: boolean;
   isGhost?: boolean;
 }) {
@@ -125,13 +128,14 @@ function Card({
         </div>
       )}
       <div className="row between">
-        {t.label ? (
-          <span className={"tag tag" + (t.label.charCodeAt(0) % 5)}>
-            {t.label}
-          </span>
-        ) : (
-          <span />
-        )}
+        <span className="row card-tags">
+          {issueKey && <small className="issue-key">{issueKey}</small>}
+          {t.label && (
+            <span className={"tag tag" + (t.label.charCodeAt(0) % 5)}>
+              {t.label}
+            </span>
+          )}
+        </span>
         <span className={"priority " + t.priority} title={t.priority}>
           <Flag size={13} fill="currentColor" />
           {t.priority}
@@ -200,6 +204,7 @@ export function Board(ctx: Props) {
   const activeColumn = isDraggingColumn
     ? p.columns.find((c) => c.id === drag)
     : undefined;
+  const taskKeys = buildTaskKeyMap(p);
 
   const displayColumns = isDraggingColumn
     ? previewColumnOrder(p.columns, drag, colTarget)
@@ -335,7 +340,12 @@ export function Board(ctx: Props) {
                 <div className="lane-cards">
                   {list.map((t) => (
                     <Drop id={t.id} key={t.id}>
-                      <Card t={t} ctx={ctx} isGhost={drag === t.id} />
+                      <Card
+                        t={t}
+                        ctx={ctx}
+                        issueKey={taskKeys.get(t.id)}
+                        isGhost={drag === t.id}
+                      />
                     </Drop>
                   ))}
                 </div>
@@ -351,7 +361,12 @@ export function Board(ctx: Props) {
         </div>
         <DragOverlay dropAnimation={dropAnimation}>
           {activeTask ? (
-            <Card ctx={ctx} t={activeTask} preview />
+            <Card
+              ctx={ctx}
+              t={activeTask}
+              issueKey={taskKeys.get(activeTask.id)}
+              preview
+            />
           ) : activeColumn ? (
             <div className="lane lane-preview">
               <div className="row lanehead">

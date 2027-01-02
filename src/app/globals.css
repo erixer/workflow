@@ -42,7 +42,7 @@ body {
 svg {
   flex: none;
 }
-svg:not([width="32"]) {
+svg:not([width="32"]):not(.donut-svg) {
   width: 17px;
   height: 17px;
   stroke-width: 1.85;
@@ -995,6 +995,385 @@ dialog.confirm-modal {
   }
   .profile-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.toolbar-left {
+  gap: 10px;
+}
+.quick-avatars {
+  gap: 4px;
+}
+.avatar-filter {
+  padding: 2px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background: var(--soft);
+  width: 32px;
+  height: 32px;
+}
+.avatar-filter:hover {
+  border-color: var(--line);
+}
+.avatar-filter.active {
+  border-color: var(--acc);
+  background: var(--tint);
+  color: var(--acc);
+}
+.avatar-filter .avatar {
+  width: 24px;
+  height: 24px;
+  font-size: 9px;
+}
+.card-tags {
+  gap: 6px;
+  min-width: 0;
+}
+.issue-key {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--dim);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 1px 5px;
+  letter-spacing: 0.02em;
+  flex: none;
+}
+.issue-key-btn {
+  display: inline-flex;
+  padding: 2px 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--acc);
+  background: var(--tint);
+  border-radius: 6px;
+  white-space: normal;
+  text-align: left;
+}
+.list-title {
+  gap: 8px;
+  min-width: 0;
+}
+.jira-summary {
+  display: grid;
+  gap: 16px;
+}
+.jira-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.jira-kpi {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  margin: 0;
+}
+.jira-kpi-btn {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 2px;
+  gap: 12px;
+  color: inherit;
+}
+.jira-kpi-btn:hover {
+  background: transparent;
+}
+.kpi-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.kpi-purple {
+  background: var(--tint);
+  color: var(--acc);
+}
+.kpi-green {
+  background: #e4f7f0;
+  color: #158b69;
+}
+.kpi-blue {
+  background: #e8f1ff;
+  color: #2f7df6;
+}
+.kpi-orange {
+  background: #fff2e0;
+  color: #c97316;
+}
+.kpi-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.kpi-top {
+  gap: 6px;
+}
+.kpi-top h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.kpi-arrows {
+  gap: 2px;
+  flex: none;
+}
+.kpi-arrows button {
+  padding: 4px;
+}
+.jira-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.jira-card {
+  margin: 0;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.jira-card h3,
+.jira-card h2 {
+  margin: 0 0 2px;
+}
+.jira-link {
+  display: inline;
+  padding: 0;
+  color: var(--acc);
+  font-size: inherit;
+  text-decoration: underline;
+}
+.jira-pct {
+  font-weight: 700;
+  color: var(--acc);
+}
+.jira-empty {
+  color: var(--dim);
+  margin: 8px 0;
+}
+.donut-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  padding: 10px 6px 6px;
+  flex-wrap: wrap;
+}
+svg.donut-svg {
+  width: 184px;
+  height: 184px;
+  flex: none;
+  overflow: visible;
+}
+.donut-total {
+  font-size: 28px;
+  font-weight: 800;
+  fill: var(--ink);
+}
+.donut-label {
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--dim);
+}
+.donut-legend {
+  flex: 1;
+  min-width: 190px;
+  display: grid;
+  gap: 12px;
+}
+.legend-row {
+  font-size: 12.5px;
+}
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+  flex: none;
+}
+.jira-feed {
+  display: grid;
+  gap: 12px;
+  max-height: 230px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.jira-feed-row {
+  align-items: start;
+  gap: 10px;
+}
+.jira-feed-copy {
+  flex: 1;
+  min-width: 0;
+}
+.jira-feed-copy p {
+  margin: 0 0 2px;
+  line-height: 1.5;
+}
+.status-pill {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  color: var(--dim);
+}
+.status-pill.done {
+  background: #e4f7f0;
+  border-color: #b5e7d7;
+  color: #158b69;
+}
+.prio-chart {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+  padding-top: 8px;
+}
+.prio-col {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.prio-count {
+  font-weight: 700;
+}
+.prio-bar-track {
+  width: 34px;
+  height: 118px;
+  border-radius: 8px;
+  background: var(--soft);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.prio-bar {
+  width: 100%;
+  border-radius: 6px 6px 0 0;
+  background: var(--acc);
+}
+.prio-Urgent,
+.prio-Tinggi {
+  background: #e05a5a;
+}
+.prio-Sedang {
+  background: #e59a32;
+}
+.prio-Rendah {
+  background: #23ad87;
+}
+.work-types,
+.workload-list,
+.related-list {
+  display: grid;
+  gap: 10px;
+}
+.work-type-row,
+.workload-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 150px) 1fr;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 4px 6px;
+  color: var(--ink);
+}
+.workload-name {
+  min-width: 0;
+  gap: 8px;
+}
+.workload-name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.unassigned-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  color: var(--dim);
+  flex: none;
+}
+.dist-track {
+  position: relative;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+.dist-track i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--acc);
+  opacity: 0.24;
+}
+.dist-track span {
+  position: relative;
+  z-index: 1;
+  padding-left: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.jira-attach-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.jira-attach-card {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel);
+}
+.inline-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--tint);
+}
+.jira-attach-name,
+.jira-attach-task {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 1050px) {
+  .jira-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .jira-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 540px) {
+  .jira-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+  .work-type-row,
+  .workload-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
   }
 }
 dialog.trello-modal section {

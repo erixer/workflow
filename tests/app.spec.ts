@@ -223,3 +223,35 @@ test("clicking user or member name opens profile detail modal", async ({
   await dialog.getByRole("button", { name: "Tutup", exact: true }).first().click();
   await expect(dialog).toHaveCount(0);
 });
+test("jira board quick avatar filter, issue keys, summary widgets, and attachments tab", async ({
+  page,
+}) => {
+  await expect(page.locator(".card .issue-key").first()).toContainText("WR-");
+
+  // Quick avatar filter di toolbar Board
+  const totalBefore = await page.locator(".card").count();
+  await page.getByRole("button", { name: "Filter Nadia Putri" }).click();
+  const filteredCount = await page.locator(".card").count();
+  expect(filteredCount).toBeLessThan(totalBefore);
+  await page.getByRole("button", { name: "Filter Nadia Putri" }).click();
+  await expect(page.locator(".card")).toHaveCount(totalBefore);
+
+  // Tampilan Jira Summary pada tab Dashboard
+  await page.locator(".tabs").getByText("Dashboard").click();
+  await expect(page.getByText("Ringkasan status")).toBeVisible();
+  const donut = page.locator(".donut-svg");
+  await expect(donut).toBeVisible();
+  const donutBox = await donut.boundingBox();
+  if (!donutBox) throw Error("Donut bounds unavailable");
+  expect(donutBox.width).toBeGreaterThanOrEqual(150);
+  expect(donutBox.height).toBeGreaterThanOrEqual(150);
+  await expect(page.getByText("Aktivitas terbaru")).toBeVisible();
+  await expect(page.getByText("Distribusi prioritas")).toBeVisible();
+  await expect(page.getByText("Jenis pekerjaan")).toBeVisible();
+  await expect(page.getByText("Beban kerja tim")).toBeVisible();
+  await expect(page.getByText("Proyek terkait")).toBeVisible();
+
+  // Tab Lampiran proyek bergaya Jira
+  await page.locator(".tabs").getByText("Lampiran").click();
+  await expect(page.getByRole("heading", { name: "Lampiran proyek" })).toBeVisible();
+});
